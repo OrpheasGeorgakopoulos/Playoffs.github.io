@@ -542,6 +542,8 @@
     .result-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; font-family: var(--cond); font-weight: 800; font-size: .76rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); }
     .final-badge { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .75rem; border-radius: 999px; background: #fff; color: #000; }
     .final-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .final-badge.stopped { background: var(--pat-2); }
+    .final-badge.stopped::before { background: var(--live); }
     .score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: clamp(.6rem, 3vw, 2.5rem); margin: clamp(1.4rem, 4vw, 2.4rem) 0 clamp(1rem, 3vw, 1.6rem); }
     .sc-team { display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center; position: relative; }
     .sc-team img { width: clamp(64px, 12vw, 120px); aspect-ratio: 1; object-fit: contain; }
@@ -1499,7 +1501,8 @@
       { first: 'Ορφέας', last: 'Πετρόπουλος', mono: 'ΟΠ', before: 'pat', now: 'gly', champ: true, bomb: true, note: 'Πρωταθλητής με την Πατήσια — τώρα φοράει τα μπλε.' },
       { first: 'Μαρίνος', last: 'Σμαραγδάκης', mono: 'ΜΣ', before: 'gly', now: 'gly', note: 'Παραμένει στη Γλυφάδα.' }
     ];
-    // Season 2026–27 games, oldest first. mvp (optional): a roster player's last name, or the full name of someone not on a roster. photos: [file, alt text, caption]
+    // Season 2026–27 games, oldest first. mvp (optional): a roster player's last name, or the full name of someone not on a roster.
+    // abandoned: true = game stopped before the end; the score at that point counts and the card says "Διακόπηκε". photos: [file, alt text, caption]
     var RESULTS = [
       {
         date: 'Πέμπτη 8 Οκτωβρίου 2026', short: '8/10', pat: 86, gly: 88,
@@ -1547,6 +1550,11 @@
         date: 'Πέμπτη 26 Νοεμβρίου 2026', short: '26/11', pat: 173, gly: 174, mvp: 'Νεφκο Γραμματείας',
         title: 'Το πιο κλειστό ματς της σεζόν',
         text: 'Νέο ρεκόρ σεζόν με 347 πόντους συνολικά και μόλις 1 πόντο διαφορά στο τέλος. Η Άνω Γλυφάδα πάει στο 6–2. MVP ο Νεφκο Γραμματείας.'
+      },
+      {
+        date: 'Πέμπτη 10 Δεκεμβρίου 2026', short: '10/12', pat: 18, gly: 44, abandoned: true,
+        title: 'Ο αγώνας διακόπηκε',
+        text: 'Το ματς σταμάτησε στη μέση, με την Άνω Γλυφάδα μπροστά 44–18. Το σκορ μετράει ως νίκη της Γλυφάδας, που πάει στο 7–2.'
       }
     ];
 
@@ -1590,10 +1598,10 @@
     var resultCard = $('#resultCard'), gamesEl = $('#games');
     function renderResult(i, animate) {
       var g = RESULTS[i], w = winnerOf(g), margin = Math.abs(g.pat - g.gly);
-      var head = w ? (TEAMS[w].short + ' νικάει με ' + margin + (margin === 1 ? ' πόντο' : ' πόντους') + '!') : 'Ισοπαλία!';
+      var head = !w ? 'Ισοπαλία!' : g.abandoned ? ('Νίκη για ' + TEAMS[w].name + ' (+' + margin + ')') : (TEAMS[w].short + ' νικάει με ' + margin + (margin === 1 ? ' πόντο' : ' πόντους') + '!');
       var tot = series.pat + series.gly || 1;
       resultCard.innerHTML =
-        '<div class="result-top"><span class="final-badge">Τελικό</span><span>' + esc(g.date) + ' · Πάρκο Estia</span></div>' +
+        '<div class="result-top"><span class="final-badge' + (g.abandoned ? ' stopped' : '') + '">' + (g.abandoned ? 'Διακόπηκε' : 'Τελικό') + '</span><span>' + esc(g.date) + ' · Πάρκο Estia</span></div>' +
         '<div class="score" role="img" aria-label="' + esc(TEAMS.pat.name + ' ' + g.pat + ', ' + TEAMS.gly.name + ' ' + g.gly) + '">' +
           '<div class="sc-team pat ' + (w === 'pat' ? 'win' : w ? 'lose' : '') + '"><span class="sc-logo"><img src="' + TEAMS.pat.logo + '" alt="" />' + (w === 'pat' ? '<span class="w-badge pat">W</span>' : '') + '</span><b>' + TEAMS.pat.name + '</b></div>' +
           '<div class="sc-nums' + (Math.max(g.pat, g.gly) >= 100 ? ' wide' : '') + '" aria-hidden="true"><span class="' + (w === 'pat' ? 'win pat' : 'lose') + '" data-count="' + g.pat + '">0</span><span class="dash">–</span><span class="' + (w === 'gly' ? 'win' : 'lose') + '" data-count="' + g.gly + '">0</span></div>' +
@@ -1650,7 +1658,7 @@
       $('#lastResult').innerHTML = 'Τελευταίο ματς · <b>' + hi(first) + '–' + latest[second] + ' ' + TEAMS[second].short + '</b> →';
       var item = document.createElement('div');
       item.className = 'ticker-item';
-      item.innerHTML = '<span class="k">Τελικό</span> ' + TEAMS[first].name + ' ' + latest[first] + '–' + latest[second] + ' ' + TEAMS[second].name + ' 🔥 <span class="sep">🏀</span>';
+      item.innerHTML = '<span class="k">' + (latest.abandoned ? 'Διακοπή' : 'Τελικό') + '</span> ' + TEAMS[first].name + ' ' + latest[first] + '–' + latest[second] + ' ' + TEAMS[second].name + ' 🔥 <span class="sep">🏀</span>';
       $('#tickerTrack').insertBefore(item, $('#tickerTrack').firstChild);
       $$('[data-rec]').forEach(function (el) {
         var t = el.getAttribute('data-rec'), o = t === 'pat' ? 'gly' : 'pat';
